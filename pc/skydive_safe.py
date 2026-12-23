@@ -2,7 +2,7 @@
 Run: python skydive_safe.py
 Safety: asks Yes/No before every action. No delete/install/buy/send/publish.
 """
-import subprocess, webbrowser, re, os
+import subprocess, webbrowser, re, os, threading
 from pathlib import Path
 from tkinter import Tk, Label, Entry, Button, Text, END, BOTH, messagebox
 
@@ -13,18 +13,54 @@ class App:
     def __init__(self,root):
         root.title("Skydive Safe - Guide Mode"); root.geometry("760x540"); root.configure(bg="#020617")
         Label(root,text="SKYDIVE SAFE",fg="#22d3ee",bg="#020617",font=("Arial",26,"bold")).pack(pady=12)
-        Label(root,text="Guide mode: I tell you, you click. Drive mode asks Yes first.",fg="white",bg="#020617").pack()
+        Label(root,text="Virtual mouse + TTS. Asks Yes before mouse, click, or typing.",fg="white",bg="#020617").pack()
         self.entry=Entry(root,font=("Arial",16)); self.entry.pack(fill="x",padx=18,pady=14)
         self.entry.insert(0,"open roblox"); self.entry.bind("<Return>",lambda e:self.run())
         Button(root,text="RUN",command=self.run,bg="#22c55e",font=("Arial",16,"bold"),padx=30,pady=10).pack()
         self.out=Text(root,font=("Consolas",12),bg="#0f172a",fg="#a5f3fc"); self.out.pack(fill=BOTH,expand=True,padx=18,pady=12)
         self.say("Salam Saeed. Say anything: open notepad make HTML page, calculator 6 times 7, switch windows, skip ad, open youtube")
     def say(self,t): self.out.insert(END,t+"\n"); self.out.see(END)
+
+    def speak(self,text):
+        def run():
+            safe=text.replace("'","''")
+            subprocess.run(["powershell","-NoProfile","-Command",f"Add-Type -AssemblyName System.Speech; $v=New-Object System.Speech.Synthesis.SpeechSynthesizer; $v.Speak('{safe}')"],capture_output=True)
+        threading.Thread(target=run,daemon=True).start()
+    def virtual_mouse(self,x,y,click=False):
+        # Moves real cursor to x,y. Only after Saeed says Yes.
+        ps=f"Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Cursor]::Position=New-Object System.Drawing.Point({x},{y})"
+        if click:
+            ps+="; Add-Type -MemberDefinition '[DllImport(\"user32.dll\")] public static extern void mouse_event(int f,int x,int y,int d,int e);' -Name M -Namespace W; [W.M]::mouse_event(2,0,0,0,0); [W.M]::mouse_event(4,0,0,0,0)"
+        subprocess.run(["powershell","-NoProfile","-Command",ps],capture_output=True)
+    def type_text(self,text):
+        safe=text.replace("'","''").replace("{","{{").replace("}","}}")
+        subprocess.run(["powershell","-NoProfile","-Command",f"Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('{safe}')"],capture_output=True)
     def ask(self,a): return messagebox.askyesno("Permission",f"Skydive wants to:\n\n{a}\n\nAllow?")
     def run(self):
         c=self.entry.get().strip().lower().replace("please","").strip()
         self.say(f"\nYou: {c}")
 
+
+        if c.startswith("type "):
+            text=self.entry.get().strip()[5:]
+            if self.ask(f"Type this where cursor is?\n{text}"):
+                self.say("Click where to type. Typing in 3 seconds..."); self.speak("Typing in 3 seconds")
+                self.root.after(3000,lambda:self.type_text(text))
+            return
+        m=re.search(r'mouse (?:to )?(\d+)[ ,]+(\d+)',c)
+        if m:
+            x,y=int(m.group(1)),int(m.group(2)); click="click" in c
+            if self.ask(f"Virtual mouse move to {x},{y}{' and click' if click else ''}?"):
+                self.virtual_mouse(x,y,click); self.say(f"Mouse at {x},{y}"); self.speak("Mouse moved")
+            return
+        if c in ("click","mouse click"):
+            if self.ask("Virtual mouse click here?"):
+                # click at current spot via 0,0 relative event in virtual_mouse is unsafe, use powershell click only
+                subprocess.run(["powershell","-NoProfile","-Command","Add-Type -MemberDefinition '[DllImport(\"user32.dll\")] public static extern void mouse_event(int f,int x,int y,int d,int e);' -Name M -Namespace W; [W.M]::mouse_event(2,0,0,0,0); [W.M]::mouse_event(4,0,0,0,0)"],capture_output=True)
+                self.say("Clicked."); self.speak("Clicked")
+            return
+        if c.startswith("say "):
+            self.speak(self.entry.get().strip()[4:]); self.say("Speaking..."); return
         # Calculator: "calculator 6 times 7" / "what is 6 x 7"
         m=re.search(r'(-?\d+(?:\.\d+)?)\s*(times|x|\*|plus|\+|minus|-|divided by|/)\s*(-?\d+(?:\.\d+)?)',c)
         if m and any(w in c for w in ("calculator","what is","calculate","times","plus","minus")):
