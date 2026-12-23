@@ -31,8 +31,9 @@ APPS={"notepad":"notepad.exe","calculator":"calc.exe","paint":"mspaint.exe","exp
 
 class App:
     def __init__(self,root):
+        self.root=root
         root.title("Skydive Safe V6"); root.geometry("760x540"); root.configure(bg="#020617")
-        Label(root,text="SKYDIVE SAFE V6",fg="#22d3ee",bg="#020617",font=("Arial",26,"bold")).pack(pady=12)
+        Label(root,text="SKYDIVE SAFE V7 FIX",fg="#22d3ee",bg="#020617",font=("Arial",26,"bold")).pack(pady=12)
         Label(root,text="Virtual mouse + TTS. Asks Yes before mouse, click, or typing.",fg="white",bg="#020617").pack()
         self.entry=Entry(root,font=("Arial",16)); self.entry.pack(fill="x",padx=18,pady=14)
         self.entry.insert(0,"open roblox"); self.entry.bind("<Return>",lambda e:self.run())
