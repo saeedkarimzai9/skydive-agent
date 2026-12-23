@@ -16,11 +16,30 @@ class App:
         Label(root,text="Virtual mouse + TTS. Asks Yes before mouse, click, or typing.",fg="white",bg="#020617").pack()
         self.entry=Entry(root,font=("Arial",16)); self.entry.pack(fill="x",padx=18,pady=14)
         self.entry.insert(0,"open roblox"); self.entry.bind("<Return>",lambda e:self.run())
+        Button(root,text="🎤 SPEAK TO SKYDIVE",command=self.voice,bg="#a855f7",fg="white",font=("Arial",16,"bold"),padx=30,pady=10).pack(pady=4)
         Button(root,text="RUN",command=self.run,bg="#22c55e",font=("Arial",16,"bold"),padx=30,pady=10).pack()
         self.out=Text(root,font=("Consolas",12),bg="#0f172a",fg="#a5f3fc"); self.out.pack(fill=BOTH,expand=True,padx=18,pady=12)
         self.say("Salam Saeed. Say anything: open notepad make HTML page, calculator 6 times 7, switch windows, skip ad, open youtube")
     def say(self,t): self.out.insert(END,t+"\n"); self.out.see(END)
 
+
+    def voice(self):
+        self.say("Listening... say: open YouTube, switch windows, calculator 6 times 7, stop")
+        self.speak("Listening")
+        threading.Thread(target=self._voice,daemon=True).start()
+    def _voice(self):
+        ps="Add-Type -AssemblyName System.Speech; $r=New-Object System.Speech.Recognition.SpeechRecognitionEngine; $r.LoadGrammar((New-Object System.Speech.Recognition.DictationGrammar)); $r.SetInputToDefaultAudioDevice(); $x=$r.Recognize([TimeSpan]::FromSeconds(10)); if($x){Write-Output $x.Text}"
+        try:
+            out=subprocess.run(["powershell","-NoProfile","-Command",ps],capture_output=True,text=True,timeout=15)
+            heard=out.stdout.strip()
+        except Exception:
+            heard=""
+        if not heard:
+            self.root.after(0,lambda:self.say("Heard nothing. Tap speak, close to mic."))
+            return
+        def go():
+            self.entry.delete(0,END); self.entry.insert(0,heard); self.run()
+        self.root.after(0,go)
     def speak(self,text):
         def run():
             safe=text.replace("'","''")
@@ -41,6 +60,17 @@ class App:
         self.say(f"\nYou: {c}")
 
 
+
+        if c in ("stop","wait","pause"):
+            self.say("Stopped. I do nothing until you tell me."); self.speak("Stopped"); return
+        if c.startswith("teach me"):
+            self.say("Teach mode: small step first. Tell me topic: Roblox, HTML, Python, PC parts."); return
+        if c.startswith("find "):
+            q=c[5:]; 
+            if self.ask(f"Search Google for {q}?"): webbrowser.open("https://www.google.com/search?q="+q.replace(" ","+"))
+            return
+        if c.startswith("build "):
+            self.say("Build mode: I make small version first, preserve old features, ask before publish."); return
         if c.startswith("type "):
             text=self.entry.get().strip()[5:]
             if self.ask(f"Type this where cursor is?\n{text}"):
