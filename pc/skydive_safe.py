@@ -31,8 +31,8 @@ APPS={"notepad":"notepad.exe","calculator":"calc.exe","paint":"mspaint.exe","exp
 
 class App:
     def __init__(self,root):
-        root.title("Skydive Safe V5 AUTO UPDATE"); root.geometry("760x540"); root.configure(bg="#020617")
-        Label(root,text="SKYDIVE SAFE V5",fg="#22d3ee",bg="#020617",font=("Arial",26,"bold")).pack(pady=12)
+        root.title("Skydive Safe V6"); root.geometry("760x540"); root.configure(bg="#020617")
+        Label(root,text="SKYDIVE SAFE V6",fg="#22d3ee",bg="#020617",font=("Arial",26,"bold")).pack(pady=12)
         Label(root,text="Virtual mouse + TTS. Asks Yes before mouse, click, or typing.",fg="white",bg="#020617").pack()
         self.entry=Entry(root,font=("Arial",16)); self.entry.pack(fill="x",padx=18,pady=14)
         self.entry.insert(0,"open roblox"); self.entry.bind("<Return>",lambda e:self.run())
@@ -81,6 +81,35 @@ class App:
 
 
 
+
+        if c in ("capabilities","what can you do","setup","check mic","mic test"):
+            self.say("Capability check:")
+            self.say("PC: your Windows PC when you run me there. Apps: safe list + installed search later.")
+            self.say("Screen vision: NOT yet. Mouse/keyboard: yes, asks Yes. Voice: tap Speak. Text: yes. TTS: yes.")
+            self.say("Mic: tap Speak and say open YouTube. If heard, mic works. No recording saved.")
+            self.speak("Capability check done"); return
+        if "scroll down" in c or "scroll up" in c:
+            key="{PGDN}" if "down" in c else "{PGUP}"
+            if self.ask("Scroll page?"):
+                subprocess.run(["powershell","-NoProfile","-Command",f"Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('{key}')"])
+            return
+        if c in ("go back","back"):
+            if self.ask("Go back Alt+Left?"):
+                subprocess.run(["powershell","-NoProfile","-Command","Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('%{LEFT}')"])
+            return
+        if "switch tab" in c:
+            if self.ask("Switch browser tab Ctrl+Tab?"):
+                subprocess.run(["powershell","-NoProfile","-Command","Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('^{TAB}')"])
+            return
+        if c in ("open discord","open chrome","open google chrome","open settings","take me to settings"):
+            target={"open discord":"https://discord.com/app","open chrome":"https://google.com","open google chrome":"https://google.com"}.get(c)
+            if target:
+                if self.ask(f"Open {c[5:]}?"): webbrowser.open(target)
+            else:
+                if self.ask("Open Windows Settings?"): subprocess.Popen(["cmd","/c","start","ms-settings:"])
+            return
+        if "explain" in c and "screen" in c:
+            self.say("Screen vision not yet. Send screenshot to Muse, or tell me app name."); return
         if c in ("stop","wait","pause"):
             self.say("Stopped. I do nothing until you tell me."); self.speak("Stopped"); return
         if c.startswith("teach me"):
