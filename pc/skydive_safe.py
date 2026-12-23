@@ -4,15 +4,35 @@ Safety: asks Yes/No before every action. No delete/install/buy/send/publish.
 """
 import subprocess, webbrowser, re, os, threading
 from pathlib import Path
+import pathlib
 from tkinter import Tk, Label, Entry, Button, Text, END, BOTH, messagebox
+
+
+def auto_update():
+    """Download newest skydive_safe.py from Saeed GitHub, replace this file, restart once."""
+    import urllib.request, sys
+    if "--updated" in sys.argv:
+        return
+    try:
+        url="https://raw.githubusercontent.com/saeedkarimzai9/skydive-agent/main/pc/skydive_safe.py"
+        new=urllib.request.urlopen(url,timeout=8).read().decode("utf-8")
+        me=pathlib.Path(__file__)
+        if new.strip() and new!=me.read_text(encoding="utf-8"):
+            me.write_text(new,encoding="utf-8")
+            subprocess.Popen([sys.executable,str(me),"--updated"])
+            raise SystemExit
+    except SystemExit:
+        raise
+    except Exception:
+        pass
 
 SITES={"youtube":"https://youtube.com","roblox":"https://roblox.com","github":"https://github.com/saeedkarimzai9","google":"https://google.com"}
 APPS={"notepad":"notepad.exe","calculator":"calc.exe","paint":"mspaint.exe","explorer":"explorer.exe"}
 
 class App:
     def __init__(self,root):
-        root.title("Skydive Safe - Guide Mode"); root.geometry("760x540"); root.configure(bg="#020617")
-        Label(root,text="SKYDIVE SAFE",fg="#22d3ee",bg="#020617",font=("Arial",26,"bold")).pack(pady=12)
+        root.title("Skydive Safe V5 AUTO UPDATE"); root.geometry("760x540"); root.configure(bg="#020617")
+        Label(root,text="SKYDIVE SAFE V5",fg="#22d3ee",bg="#020617",font=("Arial",26,"bold")).pack(pady=12)
         Label(root,text="Virtual mouse + TTS. Asks Yes before mouse, click, or typing.",fg="white",bg="#020617").pack()
         self.entry=Entry(root,font=("Arial",16)); self.entry.pack(fill="x",padx=18,pady=14)
         self.entry.insert(0,"open roblox"); self.entry.bind("<Return>",lambda e:self.run())
@@ -133,4 +153,5 @@ class App:
             self.say("Not on safe list yet."); return
         self.say("Try help")
 if __name__=="__main__":
+    auto_update()
     r=Tk(); App(r); r.mainloop()
